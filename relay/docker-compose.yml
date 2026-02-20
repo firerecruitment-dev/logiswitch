@@ -1,0 +1,18 @@
+services:
+  clipboard-relay:
+    build: .
+    restart: unless-stopped
+    environment:
+      - CLIPBOARD_API_KEY=${CLIPBOARD_API_KEY}
+    networks:
+      - root_default
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.clipboard.rule=Host(`clip.srv1146023.hstgr.cloud`)"
+      - "traefik.http.routers.clipboard.entrypoints=websecure"
+      - "traefik.http.routers.clipboard.tls.certresolver=letsencrypt"
+      - "traefik.http.services.clipboard.loadbalancer.server.port=8000"
+      - "traefik.docker.network=root_default"
+networks:
+  root_default:
+    external: true
