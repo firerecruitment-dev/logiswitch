@@ -49,7 +49,7 @@ class DeviceManager:
             if pid in RECEIVER_PIDS and usage_page == HIDPP_USAGE_PAGE:
                 receiver_candidates.setdefault(pid, []).append(info)
 
-            elif pid in KNOWN_BT_PIDS and usage_page == HIDPP_USAGE_PAGE:
+            elif pid in KNOWN_BT_PIDS and (usage_page == HIDPP_USAGE_PAGE or (usage_page & 0xFF00) == 0xFF00):
                 bt_candidates.setdefault(pid, []).append(info)
 
         # Process receivers
@@ -191,22 +191,37 @@ class DeviceManager:
                 dev.close()
 
     def _try_bt_fallback(self, all_hid: list):
-        """macOS fallback: try all interfaces for known BT PIDs without
-        filtering by usage_page."""
+        """macOS fallback: try all interfaces for known BT PIDs.
+        Prefers vendor-specific HID++ interfaces (0xFF00, 0xFF43) over standard HID."""
         seen = set()
+        # Group interfaces by PID
+        pid_interfaces = {}
         for info in all_hid:
             pid = info["product_id"]
             if pid not in KNOWN_BT_PIDS:
                 continue
+            pid_interfaces.setdefault(pid, []).append(info)
+
+        for pid, interfaces in pid_interfaces.items():
             if pid in seen:
                 continue
-
-            path = info["path"]
             name = KNOWN_BT_PIDS[pid]
-            logger.debug(
-                "BT fallback: trying %s (PID=0x%04X) path=%s", name, pid, path
+            # Sort: prefer vendor-specific usage pages for HID++ commands
+            def sort_key(info):
+                up = info.get("usage_page", 0)
+                if up == 0xFF00:
+                    return 0  # Standard HID++ usage page
+                elif (up & 0xFF00) == 0xFF00:
+                    return 1  # Vendor-specific (e.g. 0xFF43 on macOS BT)
+                else:
+                    return 2  # Standard HID (keyboard/mouse)
+            interfaces.sort(key=sort_key)
+            path = interfaces[0]["path"]
+            up = interfaces[0].get("usage_page", 0)
+            logger.info(
+                "BT fallback: trying %s (PID=0x%04X) usage_page=0x%04X path=%s",
+                name, pid, up, path
             )
-
             for dev_idx in (0xFF, 0x01):
                 dev = HidppDevice(
                     hid_path=path,

@@ -45,7 +45,8 @@ KNOWN_BT_PIDS = {
 }
 
 # --- HID Usage Page and Usage ---
-HIDPP_USAGE_PAGE = 0xFF00  # Vendor-specific usage page for HID++ communication
+HIDPP_USAGE_PAGE = 0xFF00
+HIDPP_USAGE_PAGE_MACOS_BT = 0xFF43  # macOS Bluetooth vendor-specific HID++ page  # Vendor-specific usage page for HID++ communication
 HIDPP_USAGE_SHORT = 0x0001 # Usage for short (7-byte) HID++ messages
 HIDPP_USAGE_LONG = 0x0002  # Usage for long (20-byte) HID++ messages
 
